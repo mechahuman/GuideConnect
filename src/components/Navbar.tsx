@@ -1,12 +1,20 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Globe } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const isLanding = location.pathname === "/";
+  const { user, role, signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isLanding ? "glass" : "bg-card border-b"}`}>
@@ -21,19 +29,31 @@ const Navbar = () => {
             <Link to="/explore" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
               Find Guides
             </Link>
-            <Link to="/how-it-works" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              How It Works
-            </Link>
-            <Link to="/auth?role=guide" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Become a Guide
-            </Link>
+            {!user && (
+              <Link to="/auth?role=guide&signup=true" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                Become a Guide
+              </Link>
+            )}
             <div className="flex items-center gap-2 ml-2">
-              <Link to="/auth">
-                <Button variant="ghost" size="sm">Log In</Button>
-              </Link>
-              <Link to="/auth?signup=true">
-                <Button size="sm">Sign Up</Button>
-              </Link>
+              {user ? (
+                <>
+                  {role === "guide" && (
+                    <Link to="/guide-dashboard">
+                      <Button variant="ghost" size="sm">Dashboard</Button>
+                    </Link>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={handleSignOut}>Sign Out</Button>
+                </>
+              ) : (
+                <>
+                  <Link to="/auth">
+                    <Button variant="ghost" size="sm">Log In</Button>
+                  </Link>
+                  <Link to="/auth?signup=true">
+                    <Button size="sm">Sign Up</Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
@@ -46,15 +66,29 @@ const Navbar = () => {
           <div className="md:hidden pb-4 animate-fade-in">
             <div className="flex flex-col gap-3">
               <Link to="/explore" className="text-sm font-medium text-muted-foreground py-2" onClick={() => setMobileOpen(false)}>Find Guides</Link>
-              <Link to="/how-it-works" className="text-sm font-medium text-muted-foreground py-2" onClick={() => setMobileOpen(false)}>How It Works</Link>
-              <Link to="/auth?role=guide" className="text-sm font-medium text-muted-foreground py-2" onClick={() => setMobileOpen(false)}>Become a Guide</Link>
+              {!user && (
+                <Link to="/auth?role=guide&signup=true" className="text-sm font-medium text-muted-foreground py-2" onClick={() => setMobileOpen(false)}>Become a Guide</Link>
+              )}
               <div className="flex gap-2 pt-2">
-                <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" className="w-full" size="sm">Log In</Button>
-                </Link>
-                <Link to="/auth?signup=true" className="flex-1" onClick={() => setMobileOpen(false)}>
-                  <Button className="w-full" size="sm">Sign Up</Button>
-                </Link>
+                {user ? (
+                  <>
+                    {role === "guide" && (
+                      <Link to="/guide-dashboard" className="flex-1" onClick={() => setMobileOpen(false)}>
+                        <Button variant="outline" className="w-full" size="sm">Dashboard</Button>
+                      </Link>
+                    )}
+                    <Button variant="outline" className="flex-1" size="sm" onClick={() => { handleSignOut(); setMobileOpen(false); }}>Sign Out</Button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/auth" className="flex-1" onClick={() => setMobileOpen(false)}>
+                      <Button variant="outline" className="w-full" size="sm">Log In</Button>
+                    </Link>
+                    <Link to="/auth?signup=true" className="flex-1" onClick={() => setMobileOpen(false)}>
+                      <Button className="w-full" size="sm">Sign Up</Button>
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </div>

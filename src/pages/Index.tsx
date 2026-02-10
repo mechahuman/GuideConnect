@@ -17,16 +17,16 @@ const fadeUp = {
 };
 
 const stats = [
-  { icon: Users, label: "Active Guides", value: "2,500+" },
-  { icon: Globe2, label: "Countries", value: "85+" },
-  { icon: Star, label: "Average Rating", value: "4.8" },
-  { icon: MessageCircle, label: "Happy Travelers", value: "50K+" },
+  { icon: Users, label: "Registered Guides", value: "Growing!" },
+  { icon: Globe2, label: "Indian Cities", value: "20+" },
+  { icon: Star, label: "Trusted Platform", value: "Verified" },
+  { icon: MessageCircle, label: "Real Connections", value: "Direct" },
 ];
 
 const steps = [
-  { icon: Search, title: "Search", desc: "Find guides by destination, language, or interest." },
-  { icon: MessageCircle, title: "Connect", desc: "Chat with your guide to plan the perfect experience." },
-  { icon: MapPin, title: "Explore", desc: "Meet your guide and discover hidden local gems." },
+  { icon: Search, title: "Search", desc: "Pick your Indian city and travel date to find available guides." },
+  { icon: MessageCircle, title: "Connect", desc: "Chat with your guide to plan the perfect local experience." },
+  { icon: MapPin, title: "Explore", desc: "Meet your guide and discover hidden gems of India." },
 ];
 
 const Index = () => (
@@ -36,16 +36,16 @@ const Index = () => (
     {/* Hero */}
     <section className="relative min-h-[90vh] flex items-center overflow-hidden">
       <div className="absolute inset-0">
-        <img src={heroImage} alt="Travel" className="w-full h-full object-cover" />
+        <img src={heroImage} alt="Incredible India" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/50 to-transparent" />
       </div>
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 pt-16">
         <motion.div className="max-w-2xl" initial="hidden" animate="visible">
           <motion.h1 variants={fadeUp} custom={0} className="text-4xl sm:text-5xl lg:text-6xl font-bold text-primary-foreground leading-tight mb-6">
-            Find Your Perfect Local Guide, <span className="text-accent">Anywhere</span>
+            Find Your Perfect Local Guide Across <span className="text-accent">India</span>
           </motion.h1>
           <motion.p variants={fadeUp} custom={1} className="text-lg sm:text-xl text-primary-foreground/80 mb-8 max-w-lg">
-            Connect with verified local experts who bring destinations to life with authentic stories, hidden spots, and unforgettable experiences.
+            Connect with verified local experts who bring India's incredible destinations to life — from Rajasthan's forts to Kerala's backwaters.
           </motion.p>
           <motion.div variants={fadeUp} custom={2} className="flex flex-wrap gap-4">
             <Link to="/explore">
@@ -53,7 +53,7 @@ const Index = () => (
                 <Search className="mr-2 h-5 w-5" /> Find a Guide
               </Button>
             </Link>
-            <Link to="/auth?role=guide">
+            <Link to="/auth?role=guide&signup=true">
               <Button size="lg" variant="outline" className="text-base px-8 py-6 rounded-full bg-primary-foreground/10 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/20">
                 Become a Guide
               </Button>
@@ -83,7 +83,7 @@ const Index = () => (
       <div className="container mx-auto px-4">
         <motion.div className="text-center mb-14" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">How It Works</h2>
-          <p className="text-muted-foreground max-w-md mx-auto">Three simple steps to your next unforgettable adventure.</p>
+          <p className="text-muted-foreground max-w-md mx-auto">Three simple steps to explore India with a trusted local.</p>
         </motion.div>
         <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
           {steps.map((step, i) => (
@@ -115,7 +115,7 @@ const Index = () => (
         </motion.div>
         <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
           {[
-            { icon: Shield, title: "Verified Guides", desc: "Every guide is background-checked and identity-verified before they can list." },
+            { icon: Shield, title: "Verified Guides", desc: "Every guide is identity-verified before they can list their services." },
             { icon: Star, title: "Real Reviews", desc: "Transparent ratings from real travelers help you choose with confidence." },
             { icon: MessageCircle, title: "Secure Messaging", desc: "Chat safely within the app. Phone numbers shared only after confirmed bookings." },
           ].map((item, i) => (
@@ -174,9 +174,9 @@ const Index = () => (
     <section className="py-20 hero-gradient">
       <div className="container mx-auto px-4 text-center">
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <h2 className="text-3xl sm:text-4xl font-bold text-primary-foreground mb-4">Ready to Explore?</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold text-primary-foreground mb-4">Ready to Explore India?</h2>
           <p className="text-primary-foreground/80 mb-8 max-w-md mx-auto">
-            Join thousands of travelers discovering the world through the eyes of locals.
+            Find real local guides or start guiding tourists through your city.
           </p>
           <div className="flex justify-center gap-4 flex-wrap">
             <Link to="/explore">
