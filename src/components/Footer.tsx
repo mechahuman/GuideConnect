@@ -10,20 +10,20 @@ const Footer = () => (
             <Globe className="h-6 w-6 text-primary" />
             <span className="text-lg font-bold">GuideConnect</span>
           </div>
-          <p className="text-sm text-muted-foreground">Connecting travelers with trusted local guides worldwide.</p>
+          <p className="text-sm text-muted-foreground">Connecting travelers with trusted local guides across India.</p>
         </div>
         <div>
           <h4 className="font-semibold mb-3 text-sm">For Tourists</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link to="/explore" className="hover:text-foreground transition-colors">Find Guides</Link></li>
-            <li><Link to="/how-it-works" className="hover:text-foreground transition-colors">How It Works</Link></li>
+            <li><Link to="/" className="hover:text-foreground transition-colors">How It Works</Link></li>
             <li><Link to="/" className="hover:text-foreground transition-colors">Safety</Link></li>
           </ul>
         </div>
         <div>
           <h4 className="font-semibold mb-3 text-sm">For Guides</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/auth?role=guide" className="hover:text-foreground transition-colors">Become a Guide</Link></li>
+            <li><Link to="/auth?role=guide&signup=true" className="hover:text-foreground transition-colors">Become a Guide</Link></li>
             <li><Link to="/" className="hover:text-foreground transition-colors">Resources</Link></li>
             <li><Link to="/" className="hover:text-foreground transition-colors">Community</Link></li>
           </ul>
