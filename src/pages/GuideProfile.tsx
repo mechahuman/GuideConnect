@@ -1,4 +1,4 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Star, MapPin, BadgeCheck, Languages, Clock, Calendar, MessageCircle, ArrowLeft } from "lucide-react";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface GuideData {
   user_id: string;
@@ -29,6 +30,8 @@ interface Availability {
 
 const GuideProfile = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [guide, setGuide] = useState<GuideData | null>(null);
   const [availability, setAvailability] = useState<Availability[]>([]);
   const [loading, setLoading] = useState(true);
@@ -155,11 +158,15 @@ const GuideProfile = () => {
               </div>
 
               <div className="flex gap-3 pt-4 border-t">
-                <Button className="flex-1 rounded-full" size="lg">
-                  <Calendar className="mr-2 h-4 w-4" /> Book Now
-                </Button>
-                <Button variant="outline" className="flex-1 rounded-full" size="lg">
-                  <MessageCircle className="mr-2 h-4 w-4" /> Chat
+                <Button
+                  className="flex-1 rounded-full"
+                  size="lg"
+                  onClick={() => {
+                    if (!user) { navigate("/auth"); return; }
+                    navigate(`/chat/${guide.user_id}?name=${encodeURIComponent(guide.name)}`);
+                  }}
+                >
+                  <MessageCircle className="mr-2 h-4 w-4" /> Chat with {guide.name.split(" ")[0]}
                 </Button>
               </div>
             </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Globe } from "lucide-react";
+import { Menu, X, Globe, MessageCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const Navbar = () => {
@@ -37,6 +37,9 @@ const Navbar = () => {
             <div className="flex items-center gap-2 ml-2">
               {user ? (
                 <>
+                  <Link to="/chat">
+                    <Button variant="ghost" size="sm"><MessageCircle className="h-4 w-4 mr-1" /> Chat</Button>
+                  </Link>
                   {role === "guide" && (
                     <Link to="/guide-dashboard">
                       <Button variant="ghost" size="sm">Dashboard</Button>
@@ -72,6 +75,9 @@ const Navbar = () => {
               <div className="flex gap-2 pt-2">
                 {user ? (
                   <>
+                    <Link to="/chat" className="flex-1" onClick={() => setMobileOpen(false)}>
+                      <Button variant="outline" className="w-full" size="sm"><MessageCircle className="h-4 w-4 mr-1" /> Chat</Button>
+                    </Link>
                     {role === "guide" && (
                       <Link to="/guide-dashboard" className="flex-1" onClick={() => setMobileOpen(false)}>
                         <Button variant="outline" className="w-full" size="sm">Dashboard</Button>
