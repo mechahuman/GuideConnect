@@ -269,11 +269,17 @@ const BookingsTab = () => (
   </div>
 );
 
-const MessagesTab = () => (
-  <div>
-    <h2 className="text-2xl font-bold mb-6">Messages</h2>
-    <p className="text-muted-foreground">No messages yet. Tourists will be able to chat with you after you set up your profile.</p>
-  </div>
-);
+const MessagesTab = () => {
+  const navigate = useNavigate();
+  return (
+    <div>
+      <h2 className="text-2xl font-bold mb-6">Messages</h2>
+      <p className="text-muted-foreground mb-4">View and reply to tourist messages in the chat page.</p>
+      <Button onClick={() => navigate("/chat")}>
+        <MessageCircle className="mr-2 h-4 w-4" /> Open Chat
+      </Button>
+    </div>
+  );
+};
 
 export default GuideDashboard;
