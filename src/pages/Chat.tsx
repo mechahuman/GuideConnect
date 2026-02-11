@@ -16,7 +16,7 @@ interface Conversation {
 }
 
 const Chat = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { recipientId } = useParams();
   const [searchParams] = useSearchParams();
   const recipientName = searchParams.get("name") || "Guide";
@@ -29,12 +29,13 @@ const Chat = () => {
   );
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       navigate("/auth");
       return;
     }
     fetchConversations();
-  }, [user]);
+  }, [user, authLoading]);
 
   // Realtime: refresh conversations on new messages
   useEffect(() => {

@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 interface GuideData {
   user_id: string;
@@ -158,7 +159,11 @@ const GuideProfile = () => {
               </div>
 
               <div className="flex gap-3 pt-4 border-t">
+                <Button className="flex-1 rounded-full" size="lg" onClick={() => toast.info("Booking coming soon!")}>
+                  <Calendar className="mr-2 h-4 w-4" /> Book Now
+                </Button>
                 <Button
+                  variant="outline"
                   className="flex-1 rounded-full"
                   size="lg"
                   onClick={() => {
@@ -166,7 +171,7 @@ const GuideProfile = () => {
                     navigate(`/chat/${guide.user_id}?name=${encodeURIComponent(guide.name)}`);
                   }}
                 >
-                  <MessageCircle className="mr-2 h-4 w-4" /> Chat with {guide.name.split(" ")[0]}
+                  <MessageCircle className="mr-2 h-4 w-4" /> Chat
                 </Button>
               </div>
             </div>
