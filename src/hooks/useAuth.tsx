@@ -5,9 +5,9 @@ import type { User, Session } from "@supabase/supabase-js";
 interface AuthContext {
   user: User | null;
   session: Session | null;
-  role: "tourist" | "guide" | null;
+  role: "tourist" | "guide" | "admin" | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string, role: "tourist" | "guide") => Promise<{ error: any }>;
+  signUp: (email: string, password: string, fullName: string, role: "tourist" | "guide" | "admin") => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
 }
@@ -17,7 +17,7 @@ const AuthContext = createContext<AuthContext | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<"tourist" | "guide" | null>(null);
+  const [role, setRole] = useState<"tourist" | "guide" | "admin" | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchRole = async (userId: string) => {
@@ -26,7 +26,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .select("role")
       .eq("user_id", userId)
       .maybeSingle();
-    setRole(data?.role as "tourist" | "guide" | null);
+    setRole(data?.role as "tourist" | "guide" | "admin" | null);
   };
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, fullName: string, role: "tourist" | "guide") => {
+  const signUp = async (email: string, password: string, fullName: string, role: "tourist" | "guide" | "admin") => {
     const { error } = await supabase.auth.signUp({
       email,
       password,
