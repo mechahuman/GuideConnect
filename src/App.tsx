@@ -10,6 +10,7 @@ import Explore from "./pages/Explore";
 import GuideProfile from "./pages/GuideProfile";
 import GuideDashboard from "./pages/GuideDashboard";
 import Chat from "./pages/Chat";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/guide-dashboard" element={<GuideDashboard />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/chat/:recipientId" element={<Chat />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
