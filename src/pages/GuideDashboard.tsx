@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Globe, User, Calendar, MessageCircle, BarChart3, LogOut, Plus, Trash2, Loader2 } from "lucide-react";
+import { Globe, User, Calendar, MessageCircle, BarChart3, LogOut, Plus, Trash2, Loader2, Upload, FileText, CheckCircle, XCircle, Clock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,9 +23,18 @@ const GuideDashboard = () => {
   const [activeTab, setActiveTab] = useState("profile");
   const { user, signOut, role } = useAuth();
   const navigate = useNavigate();
+  const [aadhaarStatus, setAadhaarStatus] = useState<string>("not_submitted");
 
   useEffect(() => {
     if (!user) navigate("/auth");
+  }, [user]);
+
+  // Fetch aadhaar status for gating availability
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("guide_profiles").select("aadhaar_status").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      if (data) setAadhaarStatus((data as any).aadhaar_status || "not_submitted");
+    });
   }, [user]);
 
   const handleSignOut = async () => {
@@ -76,8 +85,8 @@ const GuideDashboard = () => {
 
       <main className="lg:ml-64 p-6 pb-24 lg:pb-6 pt-6">
         <motion.div key={activeTab} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-          {activeTab === "profile" && <ProfileTab userId={user?.id} />}
-          {activeTab === "availability" && <AvailabilityTab userId={user?.id} />}
+          {activeTab === "profile" && <ProfileTab userId={user?.id} onAadhaarChange={setAadhaarStatus} />}
+          {activeTab === "availability" && <AvailabilityTab userId={user?.id} aadhaarStatus={aadhaarStatus} />}
           {activeTab === "bookings" && <BookingsTab />}
           {activeTab === "messages" && <MessagesTab />}
         </motion.div>
@@ -86,7 +95,7 @@ const GuideDashboard = () => {
   );
 };
 
-const ProfileTab = ({ userId }: { userId?: string }) => {
+const ProfileTab = ({ userId, onAadhaarChange }: { userId?: string; onAadhaarChange: (status: string) => void }) => {
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [languages, setLanguages] = useState("");
@@ -97,6 +106,12 @@ const ProfileTab = ({ userId }: { userId?: string }) => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [existing, setExisting] = useState(false);
+
+  // Aadhaar state
+  const [aadhaarStatus, setAadhaarStatus] = useState<string>("not_submitted");
+  const [aadhaarUrl, setAadhaarUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -111,6 +126,9 @@ const ProfileTab = ({ userId }: { userId?: string }) => {
         setHourlyRate(data.hourly_rate || 500);
         setSpecialties((data.specialties as string[])?.join(", ") || "");
         setLocations((data.locations_served as string[]) || []);
+        setAadhaarStatus((data as any).aadhaar_status || "not_submitted");
+        setAadhaarUrl((data as any).aadhaar_url || null);
+        onAadhaarChange((data as any).aadhaar_status || "not_submitted");
       }
       setLoading(false);
     });
@@ -139,12 +157,116 @@ const ProfileTab = ({ userId }: { userId?: string }) => {
     setSaving(false);
   };
 
+  const handleAadhaarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    if (file.type !== "application/pdf") {
+      toast.error("Please upload a PDF file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File must be under 5MB");
+      return;
+    }
+
+    setUploading(true);
+    const filePath = `${userId}/aadhaar_${Date.now()}.pdf`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("aadhaar-docs")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast.error("Upload failed: " + uploadError.message);
+      setUploading(false);
+      return;
+    }
+
+    // Update guide profile with aadhaar info
+    const { error: updateError } = await supabase
+      .from("guide_profiles")
+      .update({ aadhaar_url: filePath, aadhaar_status: "pending" } as any)
+      .eq("user_id", userId);
+
+    if (updateError) {
+      toast.error("Failed to update profile");
+    } else {
+      setAadhaarStatus("pending");
+      setAadhaarUrl(filePath);
+      onAadhaarChange("pending");
+      toast.success("Aadhaar uploaded! Waiting for admin verification.");
+    }
+    setUploading(false);
+  };
+
   if (loading) return <p className="text-muted-foreground">Loading...</p>;
+
+  const aadhaarStatusConfig: Record<string, { icon: any; label: string; color: string; bg: string }> = {
+    not_submitted: { icon: Upload, label: "Not Submitted", color: "text-muted-foreground", bg: "bg-muted" },
+    pending: { icon: Clock, label: "Pending Review", color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-950/20" },
+    approved: { icon: CheckCircle, label: "Verified", color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
+    denied: { icon: XCircle, label: "Denied — Please re-upload", color: "text-destructive", bg: "bg-destructive/5" },
+  };
+
+  const status = aadhaarStatusConfig[aadhaarStatus] || aadhaarStatusConfig.not_submitted;
+  const StatusIcon = status.icon;
 
   return (
     <div className="max-w-2xl">
       <h2 className="text-2xl font-bold mb-6">Edit Profile</h2>
       <div className="space-y-6">
+        {/* Aadhaar Verification Section */}
+        <div className={`rounded-xl border p-5 space-y-3 ${status.bg}`}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              <h3 className="font-semibold">Aadhaar Verification</h3>
+            </div>
+            <Badge variant="outline" className={`gap-1 ${status.color}`}>
+              <StatusIcon className="h-3 w-3" />
+              {status.label}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Upload your Aadhaar card as a PDF to get verified. Your account must be verified before you can post availability.
+          </p>
+          {(aadhaarStatus === "not_submitted" || aadhaarStatus === "denied") && existing && (
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf"
+                onChange={handleAadhaarUpload}
+                className="hidden"
+              />
+              <Button
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="gap-2"
+              >
+                {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                {uploading ? "Uploading..." : aadhaarStatus === "denied" ? "Re-upload Aadhaar PDF" : "Upload Aadhaar PDF"}
+              </Button>
+            </div>
+          )}
+          {aadhaarStatus === "pending" && (
+            <p className="text-sm text-yellow-600 flex items-center gap-1">
+              <Clock className="h-4 w-4" /> Your Aadhaar is being reviewed by the admin team.
+            </p>
+          )}
+          {aadhaarStatus === "approved" && (
+            <p className="text-sm text-green-600 flex items-center gap-1">
+              <CheckCircle className="h-4 w-4" /> Your identity has been verified. You can now post availability.
+            </p>
+          )}
+          {!existing && (
+            <p className="text-sm text-muted-foreground flex items-center gap-1">
+              <AlertTriangle className="h-4 w-4" /> Save your profile first to enable Aadhaar upload.
+            </p>
+          )}
+        </div>
+
         <div className="grid sm:grid-cols-2 gap-4">
           <div><label className="text-sm font-medium block mb-1">Full Name *</label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></div>
           <div><label className="text-sm font-medium block mb-1">Languages (comma-separated)</label><Input value={languages} onChange={(e) => setLanguages(e.target.value)} placeholder="Hindi, English, Marwari" /></div>
@@ -180,7 +302,7 @@ const ProfileTab = ({ userId }: { userId?: string }) => {
   );
 };
 
-const AvailabilityTab = ({ userId }: { userId?: string }) => {
+const AvailabilityTab = ({ userId, aadhaarStatus }: { userId?: string; aadhaarStatus: string }) => {
   const [slots, setSlots] = useState<{ id: string; city: string; available_date: string; description: string }[]>([]);
   const [city, setCity] = useState("");
   const [date, setDate] = useState("");
@@ -217,6 +339,26 @@ const AvailabilityTab = ({ userId }: { userId?: string }) => {
     toast.success("Removed");
     fetchSlots();
   };
+
+  if (aadhaarStatus !== "approved") {
+    return (
+      <div className="max-w-2xl">
+        <h2 className="text-2xl font-bold mb-6">Manage Availability</h2>
+        <div className="bg-muted rounded-xl border p-8 text-center space-y-3">
+          <AlertTriangle className="h-10 w-10 text-yellow-500 mx-auto" />
+          <h3 className="font-semibold text-lg">Aadhaar Verification Required</h3>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            {aadhaarStatus === "not_submitted" && "You must upload your Aadhaar card and get it approved by an admin before you can post availability."}
+            {aadhaarStatus === "pending" && "Your Aadhaar is currently under review. You'll be able to post availability once it's approved."}
+            {aadhaarStatus === "denied" && "Your Aadhaar was denied. Please re-upload a valid document from your Profile tab."}
+          </p>
+          <Button variant="outline" onClick={() => window.location.reload()}>
+            Go to Profile Tab
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-2xl">
