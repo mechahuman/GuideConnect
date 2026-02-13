@@ -43,6 +43,8 @@ export type Database = {
       }
       guide_profiles: {
         Row: {
+          aadhaar_status: string
+          aadhaar_url: string | null
           avatar_url: string | null
           bio: string
           created_at: string
@@ -58,6 +60,8 @@ export type Database = {
           verified: boolean
         }
         Insert: {
+          aadhaar_status?: string
+          aadhaar_url?: string | null
           avatar_url?: string | null
           bio?: string
           created_at?: string
@@ -73,6 +77,8 @@ export type Database = {
           verified?: boolean
         }
         Update: {
+          aadhaar_status?: string
+          aadhaar_url?: string | null
           avatar_url?: string | null
           bio?: string
           created_at?: string
