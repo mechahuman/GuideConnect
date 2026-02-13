@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Star, MapPin, BadgeCheck, Languages, Clock, Calendar, MessageCircle, ArrowLeft } from "lucide-react";
+import { MapPin, BadgeCheck, Languages, Clock, Calendar, MessageCircle, ArrowLeft, Phone, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import JitsiVideoCall from "@/components/JitsiVideoCall";
 
 interface GuideData {
   user_id: string;
@@ -36,6 +37,9 @@ const GuideProfile = () => {
   const [guide, setGuide] = useState<GuideData | null>(null);
   const [availability, setAvailability] = useState<Availability[]>([]);
   const [loading, setLoading] = useState(true);
+  const [booked, setBooked] = useState(false);
+  const [showVideoCall, setShowVideoCall] = useState(false);
+  const [guidePhone, setGuidePhone] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchGuide = async () => {
@@ -60,6 +64,30 @@ const GuideProfile = () => {
     fetchGuide();
   }, [id]);
 
+  const handleDummyBook = async () => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    // Fetch guide phone from profiles table
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("phone")
+      .eq("user_id", id!)
+      .maybeSingle();
+    setGuidePhone(profile?.phone || "+91 98XXXXXXXX");
+    setBooked(true);
+    toast.success("Booking confirmed! (Prototype — no payment required)");
+  };
+
+  const handleVideoCall = () => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    setShowVideoCall(true);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -79,9 +107,21 @@ const GuideProfile = () => {
     );
   }
 
+  // Generate a unique room name based on both user IDs
+  const roomName = `GuideConnect_${[user?.id, guide.user_id].sort().join("_")}`;
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+
+      {showVideoCall && user && (
+        <JitsiVideoCall
+          roomName={roomName}
+          displayName={user.user_metadata?.full_name || user.email || "Tourist"}
+          onClose={() => setShowVideoCall(false)}
+        />
+      )}
+
       <div className="pt-20 pb-12">
         <div className="container mx-auto px-4 max-w-4xl">
           <Link to="/explore" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
@@ -158,10 +198,39 @@ const GuideProfile = () => {
                 )}
               </div>
 
+              {/* Post-booking: Phone + Video */}
+              {booked && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-muted rounded-xl p-5 space-y-4 border border-primary/20"
+                >
+                  <h3 className="font-semibold text-primary flex items-center gap-2">
+                    🎉 Booking Confirmed
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <Phone className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">Guide Phone Number</p>
+                      <p className="font-semibold text-lg">{guidePhone}</p>
+                    </div>
+                  </div>
+                  <Button className="w-full rounded-full" size="lg" onClick={handleVideoCall}>
+                    <Video className="mr-2 h-4 w-4" /> Start Video Call
+                  </Button>
+                </motion.div>
+              )}
+
               <div className="flex gap-3 pt-4 border-t">
-                <Button className="flex-1 rounded-full" size="lg" onClick={() => toast.info("Booking coming soon!")}>
-                  <Calendar className="mr-2 h-4 w-4" /> Book Now
-                </Button>
+                {!booked ? (
+                  <Button className="flex-1 rounded-full" size="lg" onClick={handleDummyBook}>
+                    <Calendar className="mr-2 h-4 w-4" /> Book Now
+                  </Button>
+                ) : (
+                  <Button className="flex-1 rounded-full" size="lg" variant="outline" onClick={handleVideoCall}>
+                    <Video className="mr-2 h-4 w-4" /> Video Call
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   className="flex-1 rounded-full"
