@@ -259,14 +259,16 @@ const GuideProfile = () => {
                 </div>
               )}
 
-              <Button
-                className="w-full mt-4"
-                size="lg"
-                onClick={handleBook}
-                disabled={!bookingCity || !bookingDate}
-              >
-                Confirm Booking
-              </Button>
+              {availability.length > 0 && (
+                <Button
+                  className="w-full mt-4"
+                  size="lg"
+                  onClick={handleBook}
+                  disabled={!bookingCity || !bookingDate}
+                >
+                  Confirm Booking
+                </Button>
+              )}
             </div>
           </motion.div>
         </div>
