@@ -1,9 +1,11 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { MapPin, BadgeCheck, Languages, Clock, Calendar, MessageCircle, ArrowLeft, Phone, Video } from "lucide-react";
+import { MapPin, BadgeCheck, Languages, Clock, Calendar, MessageCircle, ArrowLeft, Phone, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +43,11 @@ const GuideProfile = () => {
   const [showVideoCall, setShowVideoCall] = useState(false);
   const [guidePhone, setGuidePhone] = useState<string | null>(null);
 
+  // Booking Modal State
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [bookingCity, setBookingCity] = useState("");
+  const [bookingDate, setBookingDate] = useState("");
+
   useEffect(() => {
     const fetchGuide = async () => {
       const { data } = await supabase
@@ -51,33 +58,87 @@ const GuideProfile = () => {
       setGuide(data as GuideData | null);
 
       if (data) {
+        // Fetch future availability
         const { data: avail } = await supabase
           .from("guide_availability")
           .select("city, available_date, description")
           .eq("user_id", id!)
           .gte("available_date", new Date().toISOString().split("T")[0])
           .order("available_date", { ascending: true });
-        setAvailability((avail as Availability[]) || []);
+
+        // Fetch existing confirmed bookings for this guide
+        const { data: existingBookings } = await supabase
+          .from("bookings")
+          .select("booking_date, city")
+          .eq("guide_id", id!)
+          .eq("status", "confirmed")
+          .gte("booking_date", new Date().toISOString().split("T")[0]);
+
+        // Filter out slots that are already booked
+        // Cast as any[] to avoid TS errors if types aren't updated
+        const bookingsList = (existingBookings || []) as any[];
+        const bookedDates = new Set(bookingsList.map(b => `${b.booking_date}_${b.city}`));
+
+        const filteredAvailability = (avail as Availability[] || []).filter(a =>
+          !bookedDates.has(`${a.available_date}_${a.city}`)
+        );
+
+        setAvailability(filteredAvailability);
       }
       setLoading(false);
     };
     fetchGuide();
   }, [id]);
 
-  const handleDummyBook = async () => {
+  const handleBook = async () => {
     if (!user) {
       navigate("/auth");
       return;
     }
-    // Fetch guide phone from profiles table
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("phone")
-      .eq("user_id", id!)
-      .maybeSingle();
-    setGuidePhone(profile?.phone || "+91 98XXXXXXXX");
-    setBooked(true);
-    toast.success("Booking confirmed! (Prototype — no payment required)");
+
+    if (!bookingCity || !bookingDate) {
+      toast.error("Please select a city and date.");
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("bookings").insert({
+        tourist_id: user.id,
+        guide_id: guide?.user_id,
+        booking_date: bookingDate,
+        city: bookingCity,
+        status: "confirmed"
+      });
+
+      if (error) throw error;
+
+      // Fetch guide phone from profiles table
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("phone")
+        .eq("user_id", id!)
+        .maybeSingle();
+      setGuidePhone(profile?.phone || "+91 98XXXXXXXX");
+
+      setBooked(true);
+      setIsBookingOpen(false);
+      toast.success("Booking confirmed successfully!");
+    } catch (error: any) {
+      toast.error("Booking failed: " + error.message);
+    }
+  };
+
+  const openBookingModal = () => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    // Pre-fill if availability exists
+    if (availability.length > 0) {
+      setBookingCity(availability[0].city);
+      setBookingDate(availability[0].available_date);
+    }
+    setIsBookingOpen(true);
   };
 
   const handleVideoCall = () => {
@@ -111,7 +172,7 @@ const GuideProfile = () => {
   const roomName = `GuideConnect_${[user?.id, guide.user_id].sort().join("_")}`;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative">
       <Navbar />
 
       {showVideoCall && user && (
@@ -120,6 +181,136 @@ const GuideProfile = () => {
           displayName={user.user_metadata?.full_name || user.email || "Tourist"}
           onClose={() => setShowVideoCall(false)}
         />
+      )}
+
+      {/* Simple Booking Modal Overlay */}
+      {isBookingOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="bg-card w-full max-w-md rounded-xl shadow-xl border p-6 relative"
+          >
+            <button
+              onClick={() => setIsBookingOpen(false)}
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h2 className="text-xl font-bold mb-4">Complete your Booking</h2>
+
+            <div className="space-y-4">
+              {availability.length > 0 ? (
+                <div>
+                  <Label className="mb-3 block text-base">Select an Available Slot</Label>
+                  <div className="grid grid-cols-1 gap-2 max-h-[300px] overflow-y-auto pr-1">
+                    {availability.map((slot, index) => (
+                      <div
+                        key={index}
+                        onClick={() => {
+                          setBookingCity(slot.city);
+                          setBookingDate(slot.available_date);
+                        }}
+                        className={`p-3 border rounded-lg cursor-pointer transition-all flex justify-between items-center ${bookingDate === slot.available_date && bookingCity === slot.city
+                          ? "border-primary bg-primary/10 ring-1 ring-primary shadow-sm"
+                          : "hover:border-primary/50 hover:bg-muted/50"
+                          }`}
+                      >
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between mb-1">
+                            <p className="font-medium text-sm">
+                              {new Date(slot.available_date).toLocaleDateString("en-IN", {
+                                weekday: "short",
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </p>
+                            <Badge variant="outline" className="text-xs font-normal">
+                              {slot.city}
+                            </Badge>
+                          </div>
+                          {slot.description && (
+                            <p className="text-xs text-muted-foreground line-clamp-1">
+                              {slot.description}
+                            </p>
+                          )}
+                        </div>
+                        {bookingDate === slot.available_date && bookingCity === slot.city && (
+                          <BadgeCheck className="h-5 w-5 text-primary ml-3" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-3 flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    These are the only dates currently available for this guide.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <Label>Select Location</Label>
+                    {guide.locations_served?.length > 0 ? (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {guide.locations_served.map((loc) => (
+                          <Badge
+                            key={loc}
+                            variant={bookingCity === loc ? "default" : "outline"}
+                            className="cursor-pointer"
+                            onClick={() => setBookingCity(loc)}
+                          >
+                            {loc}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <Input
+                        placeholder="Enter City (e.g. Mumbai)"
+                        value={bookingCity}
+                        onChange={(e) => setBookingCity(e.target.value)}
+                        className="mt-1"
+                      />
+                    )}
+                    {/* Fallback input if they want a different city */}
+                    {guide.locations_served?.length > 0 && (
+                      <Input
+                        placeholder="Or type another city..."
+                        value={bookingCity}
+                        onChange={(e) => setBookingCity(e.target.value)}
+                        className="mt-2 text-sm"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <Label>Select Date</Label>
+                    <Input
+                      type="date"
+                      value={bookingDate}
+                      onChange={(e) => setBookingDate(e.target.value)}
+                      min={new Date().toISOString().split("T")[0]}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      No specific availability posted. You can request any date.
+                    </p>
+                  </div>
+                </>
+              )}
+
+              <Button
+                className="w-full mt-4"
+                size="lg"
+                onClick={handleBook}
+                disabled={!bookingCity || !bookingDate}
+              >
+                Confirm Booking
+              </Button>
+            </div>
+          </motion.div>
+        </div>
       )}
 
       <div className="pt-20 pb-12">
@@ -223,7 +414,7 @@ const GuideProfile = () => {
 
               <div className="flex gap-3 pt-4 border-t">
                 {!booked ? (
-                  <Button className="flex-1 rounded-full" size="lg" onClick={handleDummyBook}>
+                  <Button className="flex-1 rounded-full" size="lg" onClick={openBookingModal}>
                     <Calendar className="mr-2 h-4 w-4" /> Book Now
                   </Button>
                 ) : (
@@ -248,7 +439,7 @@ const GuideProfile = () => {
         </div>
       </div>
       <Footer />
-    </div>
+    </div >
   );
 };
 

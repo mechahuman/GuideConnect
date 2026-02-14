@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   Users, MapPin, Shield, Trash2, Loader2, Globe, LogOut,
@@ -40,7 +40,7 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (!user) navigate("/auth");
     if (role && role !== "admin") navigate("/");
-  }, [user, role]);
+  }, [user, role, navigate]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -63,11 +63,10 @@ const AdminDashboard = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
-                activeTab === tab.id
-                  ? "bg-primary/10 text-primary font-medium"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${activeTab === tab.id
+                ? "bg-primary/10 text-primary font-medium"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
             >
               <tab.icon className="h-4 w-4" />
               {tab.label}
@@ -86,9 +85,8 @@ const AdminDashboard = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs transition-colors ${
-              activeTab === tab.id ? "text-primary" : "text-muted-foreground"
-            }`}
+            className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs transition-colors ${activeTab === tab.id ? "text-primary" : "text-muted-foreground"
+              }`}
           >
             <tab.icon className="h-5 w-5" />
             {tab.label}
@@ -124,7 +122,9 @@ const OverviewTab = () => {
       ]);
       // Fetch pending aadhaar count separately to avoid deep type instantiation
       const { data: allGuideProfiles } = await supabase.from("guide_profiles").select("aadhaar_status");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const pendingCount = (allGuideProfiles || []).filter((p: any) => p.aadhaar_status === "pending").length;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const uniqueCities = new Set((cities.data || []).map((r: any) => r.city));
       setStats({
         guides: guides.count || 0,
@@ -154,7 +154,7 @@ const OverviewTab = () => {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {cards.map((c) => (
-            <Card key={c.label}>
+            <Card key={c.label} className="hover:shadow-md transition-shadow">
               <CardHeader className="pb-2 flex flex-row items-center justify-between">
                 <CardTitle className="text-sm font-medium text-muted-foreground">{c.label}</CardTitle>
                 <c.icon className={`h-4 w-4 ${c.color}`} />
@@ -166,9 +166,63 @@ const OverviewTab = () => {
           ))}
         </div>
       )}
+
+      {/* Recent Bookings */}
+      <div className="mt-8">
+        <h3 className="text-lg font-semibold mb-4">Recent Bookings</h3>
+        <RecentBookingsList />
+      </div>
     </div>
   );
 };
+
+function RecentBookingsList() {
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.from("bookings")
+      .select("*, tourist:profiles(full_name), guide:guide_profiles(name)")
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(({ data }) => {
+        setBookings(data || []);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />;
+  if (bookings.length === 0) return <p className="text-muted-foreground text-sm">No recent bookings.</p>;
+
+  return (
+    <div className="border rounded-lg overflow-hidden">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Tourist</TableHead>
+            <TableHead>Guide</TableHead>
+            <TableHead>Date</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {bookings.map((b) => (
+            <TableRow key={b.id}>
+              <TableCell>{b.tourist?.full_name || "Unknown"}</TableCell>
+              <TableCell>{b.guide?.name || "Unknown"}</TableCell>
+              <TableCell>{new Date(b.booking_date).toLocaleDateString()}</TableCell>
+              <TableCell>
+                <Badge variant={b.status === "confirmed" ? "default" : "secondary"} className="text-xs">
+                  {b.status}
+                </Badge>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
 
 /* ---------- Aadhaar Verification Tab ---------- */
 const AadhaarTab = () => {
@@ -177,29 +231,34 @@ const AadhaarTab = () => {
   const [processing, setProcessing] = useState<string | null>(null);
   const [filter, setFilter] = useState<"pending" | "all">("pending");
 
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     const { data: allProfiles } = await supabase
       .from("guide_profiles")
       .select("user_id, name, aadhaar_url, aadhaar_status, created_at")
       .order("created_at", { ascending: false });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const filtered = (allProfiles || []).filter((p: any) =>
       filter === "pending" ? p.aadhaar_status === "pending" : p.aadhaar_status !== "not_submitted"
     );
     setRequests(filtered);
     setLoading(false);
-  };
+  }, [filter]);
 
-  useEffect(() => { fetchRequests(); }, [filter]);
+  useEffect(() => { fetchRequests(); }, [fetchRequests]);
 
   const handleDecision = async (userId: string, decision: "approved" | "denied") => {
     setProcessing(userId);
+    console.log(`Attempting to ${decision} user ${userId}`);
+
     const { error } = await supabase
       .from("guide_profiles")
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .update({ aadhaar_status: decision, verified: decision === "approved" } as any)
       .eq("user_id", userId);
 
     if (error) {
+      console.error("Verification failed:", error);
       toast.error("Failed: " + error.message);
     } else {
       toast.success(decision === "approved" ? "Guide approved!" : "Guide denied.");
@@ -316,7 +375,7 @@ const GuidesTab = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const fetchGuides = async () => {
+  const fetchGuides = useCallback(async () => {
     setLoading(true);
     const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "guide");
     if (!roles || roles.length === 0) { setGuides([]); setLoading(false); return; }
@@ -328,9 +387,9 @@ const GuidesTab = () => {
       (profiles || []).map((g) => ({ ...g, account_name: nameMap.get(g.user_id) || g.name }))
     );
     setLoading(false);
-  };
+  }, []);
 
-  useEffect(() => { fetchGuides(); }, []);
+  useEffect(() => { fetchGuides(); }, [fetchGuides]);
 
   const removeUser = async (userId: string) => {
     await supabase.from("guide_profiles").delete().eq("user_id", userId);
@@ -412,7 +471,7 @@ const TouristsTab = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const fetchTourists = async () => {
+  const fetchTourists = useCallback(async () => {
     setLoading(true);
     const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "tourist");
     if (!roles || roles.length === 0) { setTourists([]); setLoading(false); return; }
@@ -420,9 +479,9 @@ const TouristsTab = () => {
     const { data: profiles } = await supabase.from("profiles").select("*").in("user_id", ids);
     setTourists(profiles || []);
     setLoading(false);
-  };
+  }, []);
 
-  useEffect(() => { fetchTourists(); }, []);
+  useEffect(() => { fetchTourists(); }, [fetchTourists]);
 
   const removeUser = async (userId: string) => {
     await supabase.from("profiles").delete().eq("user_id", userId);
@@ -493,12 +552,14 @@ const CitiesTab = () => {
 
       const cityMap = new Map<string, { guides: Set<string>; slots: number }>();
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (guideProfiles || []).forEach((g: any) => {
         (g.locations_served || []).forEach((city: string) => {
           if (!cityMap.has(city)) cityMap.set(city, { guides: new Set(), slots: 0 });
         });
       });
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (avail || []).forEach((a: any) => {
         if (!cityMap.has(a.city)) cityMap.set(a.city, { guides: new Set(), slots: 0 });
         const entry = cityMap.get(a.city)!;

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Globe, User, Calendar, MessageCircle, BarChart3, LogOut, Plus, Trash2, Loader2, Upload, FileText, CheckCircle, XCircle, Clock, AlertTriangle } from "lucide-react";
+import { Globe, User, Calendar, MessageCircle, BarChart3, LogOut, Plus, Trash2, Loader2, Upload, FileText, CheckCircle, XCircle, Clock, AlertTriangle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,12 +11,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { indianCities } from "@/data/mockData";
 import { toast } from "sonner";
+import { CallLogsList } from "./CallLogs";
+import { BookingsList } from "./Bookings";
 
 const tabs = [
   { id: "profile", label: "Profile", icon: User },
   { id: "availability", label: "Availability", icon: Calendar },
   { id: "bookings", label: "Bookings", icon: BarChart3 },
   { id: "messages", label: "Messages", icon: MessageCircle },
+  { id: "calls", label: "Call Logs", icon: Phone },
 ];
 
 const GuideDashboard = () => {
@@ -89,11 +92,14 @@ const GuideDashboard = () => {
           {activeTab === "availability" && <AvailabilityTab userId={user?.id} aadhaarStatus={aadhaarStatus} />}
           {activeTab === "bookings" && <BookingsTab />}
           {activeTab === "messages" && <MessagesTab />}
+          {activeTab === "calls" && <CallsTab />}
         </motion.div>
       </main>
     </div>
   );
 };
+
+
 
 const ProfileTab = ({ userId, onAadhaarChange }: { userId?: string; onAadhaarChange: (status: string) => void }) => {
   const [name, setName] = useState("");
@@ -137,6 +143,16 @@ const ProfileTab = ({ userId, onAadhaarChange }: { userId?: string; onAadhaarCha
   const handleSave = async () => {
     if (!userId || !name.trim()) { toast.error("Name is required"); return; }
     setSaving(true);
+
+    // Check for guide role first
+    const { data: roleData } = await supabase.from('user_roles').select('role').eq('user_id', userId).eq('role', 'guide').maybeSingle();
+
+    if (!roleData) {
+      toast.error("You do not have the 'guide' role. Please contact support.");
+      setSaving(false);
+      return;
+    }
+
     const payload = {
       user_id: userId,
       name: name.trim(),
@@ -146,20 +162,28 @@ const ProfileTab = ({ userId, onAadhaarChange }: { userId?: string; onAadhaarCha
       hourly_rate: hourlyRate,
       specialties: specialties.split(",").map((s) => s.trim()).filter(Boolean),
       locations_served: locations,
+      updated_at: new Date().toISOString(),
     };
 
-    const { error } = existing
-      ? await supabase.from("guide_profiles").update(payload).eq("user_id", userId)
-      : await supabase.from("guide_profiles").insert(payload);
+    console.log("Saving profile payload:", payload);
 
-    if (error) toast.error(error.message);
-    else { toast.success("Profile saved!"); setExisting(true); }
+    // Use upsert to handle both insert and update
+    const { error } = await supabase.from("guide_profiles").upsert(payload, { onConflict: 'user_id' });
+
+    if (error) {
+      console.error("Profile save error:", error);
+      toast.error(`Failed to save profile: ${error.message}`);
+    } else {
+      toast.success("Profile saved!");
+      setExisting(true);
+    }
     setSaving(false);
   };
 
   const handleAadhaarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !userId) return;
+
     if (file.type !== "application/pdf") {
       toast.error("Please upload a PDF file");
       return;
@@ -172,12 +196,19 @@ const ProfileTab = ({ userId, onAadhaarChange }: { userId?: string; onAadhaarCha
     setUploading(true);
     const filePath = `${userId}/aadhaar_${Date.now()}.pdf`;
 
+    console.log("Uploading Aadhaar to path:", filePath);
+
     const { error: uploadError } = await supabase.storage
       .from("aadhaar-docs")
       .upload(filePath, file, { upsert: true });
 
     if (uploadError) {
-      toast.error("Upload failed: " + uploadError.message);
+      console.error("Aadhaar upload error:", uploadError);
+      if (uploadError.message.includes("Bucket not found")) {
+        toast.error("System Error: Storage bucket missing. Migrations may not be applied.");
+      } else {
+        toast.error("Upload failed: " + uploadError.message);
+      }
       setUploading(false);
       return;
     }
@@ -189,7 +220,8 @@ const ProfileTab = ({ userId, onAadhaarChange }: { userId?: string; onAadhaarCha
       .eq("user_id", userId);
 
     if (updateError) {
-      toast.error("Failed to update profile");
+      console.error("Profile update error after upload:", updateError);
+      toast.error("Failed to update profile status: " + updateError.message);
     } else {
       setAadhaarStatus("pending");
       setAadhaarUrl(filePath);
@@ -404,12 +436,16 @@ const AvailabilityTab = ({ userId, aadhaarStatus }: { userId?: string; aadhaarSt
   );
 };
 
-const BookingsTab = () => (
-  <div>
-    <h2 className="text-2xl font-bold mb-6">Bookings</h2>
-    <p className="text-muted-foreground">No bookings yet. Once tourists book you, they'll appear here.</p>
-  </div>
-);
+const BookingsTab = () => {
+  const { user, role } = useAuth();
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold mb-6">Bookings</h2>
+      <BookingsList role={role} userId={user?.id} />
+    </div>
+  );
+};
 
 const MessagesTab = () => {
   const navigate = useNavigate();
@@ -420,6 +456,16 @@ const MessagesTab = () => {
       <Button onClick={() => navigate("/chat")}>
         <MessageCircle className="mr-2 h-4 w-4" /> Open Chat
       </Button>
+    </div>
+  );
+};
+
+const CallsTab = () => {
+  const { user, role } = useAuth();
+  return (
+    <div>
+      <h2 className="text-2xl font-bold mb-6">Call Logs</h2>
+      <CallLogsList role={role} userId={user?.id} />
     </div>
   );
 };

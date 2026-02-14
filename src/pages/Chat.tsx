@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, MessageCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,31 +28,7 @@ const Chat = () => {
     recipientId ? { id: recipientId, name: recipientName } : null
   );
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-    fetchConversations();
-  }, [user, authLoading]);
-
-  // Realtime: refresh conversations on new messages
-  useEffect(() => {
-    if (!user) return;
-    const channel = supabase
-      .channel("chat-list")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
-        const msg = payload.new as any;
-        if (msg.sender_id === user.id || msg.receiver_id === user.id) {
-          fetchConversations();
-        }
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [user]);
-
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async () => {
     if (!user) return;
 
     // Get all messages involving current user
@@ -121,7 +97,34 @@ const Chat = () => {
     convList.sort((a, b) => new Date(b.last_time).getTime() - new Date(a.last_time).getTime());
     setConversations(convList);
     setLoading(false);
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    fetchConversations();
+  }, [user, authLoading, navigate, fetchConversations]);
+
+  // Realtime: refresh conversations on new messages
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("chat-list")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const msg = payload.new as any;
+        if (msg.sender_id === user.id || msg.receiver_id === user.id) {
+          fetchConversations();
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, fetchConversations]);
+
+
 
   if (!user) return null;
 
@@ -131,9 +134,8 @@ const Chat = () => {
       <div className="flex-1 pt-16 flex">
         {/* Conversation list */}
         <div
-          className={`w-full sm:w-80 border-r bg-card flex flex-col shrink-0 ${
-            selectedUser ? "hidden sm:flex" : "flex"
-          }`}
+          className={`w-full sm:w-80 border-r bg-card flex flex-col shrink-0 ${selectedUser ? "hidden sm:flex" : "flex"
+            }`}
         >
           <div className="p-4 border-b">
             <h2 className="font-bold text-lg flex items-center gap-2">
@@ -152,9 +154,8 @@ const Chat = () => {
                 <button
                   key={c.user_id}
                   onClick={() => setSelectedUser({ id: c.user_id, name: c.name })}
-                  className={`w-full flex items-center gap-3 p-3 hover:bg-muted transition-colors text-left ${
-                    selectedUser?.id === c.user_id ? "bg-muted" : ""
-                  }`}
+                  className={`w-full flex items-center gap-3 p-3 hover:bg-muted transition-colors text-left ${selectedUser?.id === c.user_id ? "bg-muted" : ""
+                    }`}
                 >
                   <img
                     src={c.avatar_url || "/placeholder.svg"}

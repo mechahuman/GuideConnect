@@ -35,19 +35,23 @@ const Explore = () => {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [selectedLanguage, setSelectedLanguage] = useState("all");
+  const [minExperience, setMinExperience] = useState("");
+
   const handleSearch = async () => {
     setLoading(true);
     setSearched(true);
 
     let query = supabase.from("guide_profiles").select("*");
 
+    // City & Date (Existing)
     if (city !== "all") {
-      // If a city is selected, check availability
       if (date) {
-        // Get guides available for this city AND date
         const { data: availability } = await supabase
           .from("guide_availability")
-          .select("user_id, city, available_date")
+          .select("user_id")
           .eq("city", city)
           .eq("available_date", date);
 
@@ -59,10 +63,15 @@ const Explore = () => {
         }
         query = query.in("user_id", availableUserIds);
       } else {
-        // Just filter by locations_served
         query = query.contains("locations_served", [city]);
       }
     }
+
+    // New Filters
+    if (minPrice) query = query.gte("hourly_rate", parseInt(minPrice));
+    if (maxPrice) query = query.lte("hourly_rate", parseInt(maxPrice));
+    if (minExperience) query = query.gte("experience", parseInt(minExperience));
+    if (selectedLanguage !== "all") query = query.contains("languages", [selectedLanguage]);
 
     const { data, error } = await query;
     if (error) {
@@ -83,18 +92,18 @@ const Explore = () => {
       <Navbar />
       <div className="pt-24 pb-8">
         <div className="container mx-auto px-4">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-2">Find Your Guide in India</h1>
-            <p className="text-muted-foreground">Search by city and date to find real, verified local guides.</p>
+          <div className="mb-8 text-center sm:text-left">
+            <h1 className="text-3xl font-bold mb-2">Find Your Guide</h1>
+            <p className="text-muted-foreground">Search by city, date, and preferences to find the perfect local guide.</p>
           </div>
 
-          {/* Search */}
-          <div className="bg-card rounded-xl border p-6 mb-8">
-            <div className="grid sm:grid-cols-3 gap-4 mb-4">
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">City</label>
+          {/* Search Box */}
+          <div className="bg-card rounded-xl border p-6 mb-8 shadow-sm">
+            <div className="grid sm:grid-cols-4 gap-4 items-end">
+              <div className="sm:col-span-1">
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">City</label>
                 <Select value={city} onValueChange={setCity}>
-                  <SelectTrigger><SelectValue placeholder="Select a city" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Select City" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Cities</SelectItem>
                     {indianCities.map((c) => (
@@ -103,16 +112,52 @@ const Explore = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Date</label>
+              <div className="sm:col-span-1">
+                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Date</label>
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} min={new Date().toISOString().split("T")[0]} />
               </div>
-              <div className="flex items-end">
-                <Button className="w-full" onClick={handleSearch} disabled={loading}>
-                  <Search className="h-4 w-4 mr-2" /> {loading ? "Searching..." : "Search Guides"}
+              <div className="sm:col-span-2 flex gap-2">
+                <Button className="flex-1" onClick={handleSearch} disabled={loading}>
+                  <Search className="h-4 w-4 mr-2" /> {loading ? "Searching..." : "Search"}
+                </Button>
+                <Button variant="outline" onClick={() => setShowFilters(!showFilters)} className={showFilters ? "bg-secondary" : ""}>
+                  <SlidersHorizontal className="h-4 w-4 mr-2" /> Filters
                 </Button>
               </div>
             </div>
+
+            {/* Advanced Filters */}
+            {showFilters && (
+              <div className="mt-6 pt-6 border-t grid sm:grid-cols-3 gap-6 animate-fade-in">
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Price Range (₹/hr)</label>
+                  <div className="flex gap-2 items-center">
+                    <Input type="number" placeholder="Min" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="h-9" />
+                    <span className="text-muted-foreground">-</span>
+                    <Input type="number" placeholder="Max" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} className="h-9" />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Experience (Years)</label>
+                  <Input type="number" placeholder="Min Years" value={minExperience} onChange={(e) => setMinExperience(e.target.value)} className="h-9" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Language</label>
+                  <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+                    <SelectTrigger className="h-9"><SelectValue placeholder="Any Language" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Any Language</SelectItem>
+                      <SelectItem value="English">English</SelectItem>
+                      <SelectItem value="Hindi">Hindi</SelectItem>
+                      <SelectItem value="Spanish">Spanish</SelectItem>
+                      <SelectItem value="French">French</SelectItem>
+                      <SelectItem value="German">German</SelectItem>
+                      <SelectItem value="Japanese">Japanese</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-4">
               <div className="flex-1 min-w-[180px]">

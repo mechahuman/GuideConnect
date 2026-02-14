@@ -27,28 +27,28 @@ const ChatWindow = ({ otherUserId, otherUserName }: ChatWindowProps) => {
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const fetchMessages = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("messages")
-      .select("*")
-      .or(
-        `and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`
-      )
-      .order("created_at", { ascending: true });
-    setMessages((data as Message[]) || []);
-    setLoading(false);
-
-    // Mark unread messages as read
-    await supabase
-      .from("messages")
-      .update({ read: true })
-      .eq("sender_id", otherUserId)
-      .eq("receiver_id", user.id)
-      .eq("read", false);
-  };
-
   useEffect(() => {
+    const fetchMessages = async () => {
+      if (!user) return;
+      const { data } = await supabase
+        .from("messages")
+        .select("*")
+        .or(
+          `and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`
+        )
+        .order("created_at", { ascending: true });
+      setMessages((data as Message[]) || []);
+      setLoading(false);
+
+      // Mark unread messages as read
+      await supabase
+        .from("messages")
+        .update({ read: true })
+        .eq("sender_id", otherUserId)
+        .eq("receiver_id", user.id)
+        .eq("read", false);
+    };
+
     fetchMessages();
   }, [user, otherUserId]);
 

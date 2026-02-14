@@ -79,7 +79,7 @@ const Index = () => (
     </section>
 
     {/* How It Works */}
-    <section className="py-20 bg-background">
+    <section className="py-20 bg-secondary/5">
       <div className="container mx-auto px-4">
         <motion.div className="text-center mb-14" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">How It Works</h2>
@@ -113,7 +113,7 @@ const Index = () => (
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">Travel with Confidence</h2>
           <p className="text-muted-foreground max-w-md mx-auto">Safety and trust are at the heart of every GuideConnect experience.</p>
         </motion.div>
-        <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
           {[
             { icon: Shield, title: "Verified Guides", desc: "Every guide is identity-verified before they can list their services." },
             { icon: Star, title: "Real Reviews", desc: "Transparent ratings from real travelers help you choose with confidence." },
@@ -121,17 +121,17 @@ const Index = () => (
           ].map((item, i) => (
             <motion.div
               key={item.title}
-              className="flex flex-col items-center text-center p-6"
+              className="flex flex-col items-center text-center p-8 bg-background rounded-xl border shadow-sm hover:shadow-md transition-shadow"
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.15 }}
             >
-              <div className="w-14 h-14 rounded-full bg-secondary/10 flex items-center justify-center mb-4">
-                <item.icon className="h-6 w-6 text-secondary" />
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mb-6">
+                <item.icon className="h-7 w-7 text-primary" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">{item.title}</h3>
-              <p className="text-muted-foreground text-sm">{item.desc}</p>
+              <h3 className="text-xl font-bold mb-3">{item.title}</h3>
+              <p className="text-muted-foreground">{item.desc}</p>
             </motion.div>
           ))}
         </div>

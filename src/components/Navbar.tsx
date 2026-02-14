@@ -45,8 +45,11 @@ const Navbar = () => {
                       <Button variant="ghost" size="sm">Dashboard</Button>
                     </Link>
                   )}
+                  <Link to="/bookings">
+                    <Button variant="ghost" size="sm">Bookings</Button>
+                  </Link>
                   {role === "admin" && (
-                    <Link to="/admin">
+                    <Link to="/admin-dashboard">
                       <Button variant="ghost" size="sm"><Shield className="h-4 w-4 mr-1" /> Admin</Button>
                     </Link>
                   )}
@@ -88,8 +91,11 @@ const Navbar = () => {
                         <Button variant="outline" className="w-full" size="sm">Dashboard</Button>
                       </Link>
                     )}
+                    <Link to="/bookings" className="flex-1" onClick={() => setMobileOpen(false)}>
+                      <Button variant="outline" className="w-full" size="sm">Bookings</Button>
+                    </Link>
                     {role === "admin" && (
-                      <Link to="/admin" className="flex-1" onClick={() => setMobileOpen(false)}>
+                      <Link to="/admin-dashboard" className="flex-1" onClick={() => setMobileOpen(false)}>
                         <Button variant="outline" className="w-full" size="sm"><Shield className="h-4 w-4 mr-1" /> Admin</Button>
                       </Link>
                     )}

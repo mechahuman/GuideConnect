@@ -7,7 +7,7 @@ interface AuthContext {
   session: Session | null;
   role: "tourist" | "guide" | "admin" | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string, role: "tourist" | "guide" | "admin") => Promise<{ error: any }>;
+  signUp: (email: string, password: string, fullName: string, role: "tourist" | "guide" | "admin", phone: string) => Promise<{ data: any; error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
 }
@@ -55,16 +55,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, fullName: string, role: "tourist" | "guide" | "admin") => {
-    const { error } = await supabase.auth.signUp({
+  const signUp = async (email: string, password: string, fullName: string, role: "tourist" | "guide" | "admin", phone: string) => {
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { full_name: fullName, role },
+        data: { full_name: fullName, role, phone },
       },
     });
-    return { error };
+    return { data, error };
   };
 
   const signIn = async (email: string, password: string) => {
