@@ -44,7 +44,7 @@ const Explore = () => {
     setLoading(true);
     setSearched(true);
 
-    let query = supabase.from("guide_profiles").select("*");
+    let query = supabase.from("guide_profiles").select("*").eq("verified", true);
 
     // City & Date (Existing)
     if (city !== "all") {

@@ -249,55 +249,14 @@ const GuideProfile = () => {
                   </p>
                 </div>
               ) : (
-                <>
-                  <div>
-                    <Label>Select Location</Label>
-                    {guide.locations_served?.length > 0 ? (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {guide.locations_served.map((loc) => (
-                          <Badge
-                            key={loc}
-                            variant={bookingCity === loc ? "default" : "outline"}
-                            className="cursor-pointer"
-                            onClick={() => setBookingCity(loc)}
-                          >
-                            {loc}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <Input
-                        placeholder="Enter City (e.g. Mumbai)"
-                        value={bookingCity}
-                        onChange={(e) => setBookingCity(e.target.value)}
-                        className="mt-1"
-                      />
-                    )}
-                    {/* Fallback input if they want a different city */}
-                    {guide.locations_served?.length > 0 && (
-                      <Input
-                        placeholder="Or type another city..."
-                        value={bookingCity}
-                        onChange={(e) => setBookingCity(e.target.value)}
-                        className="mt-2 text-sm"
-                      />
-                    )}
-                  </div>
-
-                  <div>
-                    <Label>Select Date</Label>
-                    <Input
-                      type="date"
-                      value={bookingDate}
-                      onChange={(e) => setBookingDate(e.target.value)}
-                      min={new Date().toISOString().split("T")[0]}
-                      className="mt-1"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      No specific availability posted. You can request any date.
-                    </p>
-                  </div>
-                </>
+                <div className="text-center py-6">
+                  <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                  <p className="text-lg font-semibold">No Available Slots</p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    This guide has not posted any availability yet. <br />
+                    Please check back later or try contacting them directly.
+                  </p>
+                </div>
               )}
 
               <Button
